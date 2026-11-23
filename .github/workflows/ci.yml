@@ -1,18 +1,43 @@
 name: Python CI
 
-on: [push, pull_request]
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
 
 jobs:
-  test:
+  test-and-lint:
     runs-on: ubuntu-latest
+
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: "3.12"
+
       - name: Install dependencies
-        run: python -m pip install -r requirements-dev.txt
-      - name: Run tests
-        run: python -m pytest -q
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f requirements-dev.txt ]; then
+            python -m pip install -r requirements-dev.txt
+          fi
+          python -m pip install pytest pylint pip-audit
+
+      - name: Run Pylint static analysis (Lab 11)
+        run: |
+          cd lab11
+          PYTHONPATH=. pylint src/ride_service.py test/test_ride_service.py
+
+      - name: Run PyTest (Lab 10 & Lab 11)
+        run: |
+          cd lab11
+          PYTHONPATH=. python -m pytest -q
+
+      - name: Run dependency vulnerability audit (Lab 11)
+        run: |
+          cd lab11
+          pip-audit

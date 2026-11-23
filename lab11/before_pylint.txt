@@ -1,0 +1,17 @@
+************* Module ride_service
+src/ride_service.py:1:0: C0114: Missing module docstring (missing-module-docstring)
+src/ride_service.py:1:0: C0116: Missing function or method docstring (missing-function-docstring)
+src/ride_service.py:1:0: C0103: Function name "calcFare" doesn't conform to snake_case naming style (invalid-name)
+src/ride_service.py:1:13: C0103: Argument name "distKm" doesn't conform to snake_case naming style (invalid-name)
+src/ride_service.py:1:21: C0103: Argument name "ratePerKm" doesn't conform to snake_case naming style (invalid-name)
+src/ride_service.py:9:0: C0116: Missing function or method docstring (missing-function-docstring)
+************* Module test_ride_service
+test/test_ride_service.py:1:0: C0114: Missing module docstring (missing-module-docstring)
+test/test_ride_service.py:4:0: E0401: Unable to import 'src.ride_service' (import-error)
+test/test_ride_service.py:7:0: C0116: Missing function or method docstring (missing-function-docstring)
+test/test_ride_service.py:11:0: C0116: Missing function or method docstring (missing-function-docstring)
+test/test_ride_service.py:16:0: C0116: Missing function or method docstring (missing-function-docstring)
+
+-----------------------------------
+Your code has been rated at 3.48/10
+

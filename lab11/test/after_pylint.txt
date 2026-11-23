@@ -1,0 +1,4 @@
+************* Module src/ride_service.py
+src/ride_service.py:1:0: F0001: No module named src/ride_service.py (fatal)
+************* Module test/test_ride_service.py
+test/test_ride_service.py:1:0: F0001: No module named test/test_ride_service.py (fatal)

@@ -1,0 +1,44 @@
+# Lab 13: app + Prometheus + Grafana. Run from the repo root or lab13/:
+#   docker compose -f lab13/Lab13/compose.yaml up --build -d
+name: bike-sharing-monitoring
+
+services:
+  web:
+    build:
+      context: ../..
+    image: bike-sharing-lab13:1.0
+    ports:
+      - "3000:3000"
+    volumes:
+      - bike-instance:/app/instance
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    depends_on:
+      - web
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    ports:
+      - "3001:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+volumes:
+  bike-instance:
+  grafana-data:

@@ -54,3 +54,12 @@ docker compose -f Lab13/compose.yaml down
 
 - `/metrics` нь `endpoint` шошгонд URL-ийн бүтэн замыг биш route загварыг ашигладаг тул шошгын тоо хязгаартай хэвээр байна.
 - Dockerfile нь `--workers 1` ашигладаг тул `prometheus_client`-ийн санах ойн metrics зөв ажиллана. Олон worker болговол multiprocess горим хэрэгтэй.
+
+
+## Ажлуулах
+
+sudo docker compose -f lab13/Lab13/compose.yaml up --build -d
+
+sudo docker compose -f lab13/Lab13/compose.yaml ps
+
+python3 /home/debain13/BIke-sharing-app/lab13/Lab13/load_test.py http://localhost:3000 60

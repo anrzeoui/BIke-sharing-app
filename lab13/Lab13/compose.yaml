@@ -6,6 +6,7 @@ services:
   web:
     build:
       context: ../..
+      dockerfile: lab13/Lab13/Dockerfile
     image: bike-sharing-lab13:1.0
     ports:
       - "3000:3000"

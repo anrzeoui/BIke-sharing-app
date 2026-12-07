@@ -8,6 +8,7 @@
 |---|---|
 | `bike_sharing/metrics.py` | `/metrics` endpoint ба metrics (Lab 13-ын шинэ код) |
 | `Lab13/compose.yaml` | web + prometheus + grafana |
+| `Lab13/Dockerfile` | Үндсэн аппыг Lab 13-ын metrics кодтой хамт бүтээнэ (үндсэн `Dockerfile` нь `/metrics`-гүй тул Prometheus target `DOWN` болдог байсныг Lab 14-т зассан) |
 | `Lab13/prometheus/prometheus.yml` | `web:3000/metrics`-ийг scrape target болгоно |
 | `Lab13/grafana/provisioning/` | data source, dashboard, alert автоматаар бүртгэгдэнэ |
 | `Lab13/grafana/dashboards/bike-sharing.json` | 4 panel-тай dashboard |

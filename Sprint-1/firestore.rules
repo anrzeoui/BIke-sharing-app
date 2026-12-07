@@ -7,7 +7,17 @@ service cloud.firestore {
       allow create: if signedIn() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['fullName', 'email', 'createdAt'])
         && request.resource.data.email == request.auth.token.email;
-      allow update, delete: if false;
+      // Sprint 3 profile edit: only name and phone, both validated.
+      // activeRentalId/unpaidRentalId stay server-owned (Cloud Functions).
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['fullName', 'phone'])
+        && request.resource.data.fullName is string
+        && request.resource.data.fullName.size() >= 2
+        && request.resource.data.fullName.size() <= 60
+        && (!('phone' in request.resource.data)
+            || request.resource.data.phone.matches('^([0-9]{8})?$'));
+      allow delete: if false;
     }
     match /stations/{stationId} {
       allow read: if signedIn();

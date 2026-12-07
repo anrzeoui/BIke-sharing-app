@@ -25,7 +25,35 @@ jobs:
           if [ -f requirements-dev.txt ]; then
             python -m pip install -r requirements-dev.txt
           fi
-          python -m pip install pytest pylint pip-audit
+          python -m pip install pytest pylint pip-audit prometheus-client==0.21.1
+
+      - name: Run app tests (Lab 5-6, 8)
+        run: python -m pytest -q tests
+
+      - name: Run PyTest (Lab 10)
+        run: |
+          cd lab10
+          PYTHONPATH=. python -m pytest -q
+
+      - name: Run PyTest (Lab 12)
+        run: |
+          cd lab12
+          python -m pytest -q
+
+      - name: Run metrics tests (Lab 13 overlay)
+        run: |
+          # Lab 13 keeps only the changed modules; test them on top of the app.
+          overlay=$(mktemp -d)
+          cp -r bike_sharing "$overlay/"
+          cp -r lab13/bike_sharing/. "$overlay/bike_sharing/"
+          cp -r lab13/tests "$overlay/"
+          cd "$overlay" && python -m pytest -q tests
+
+      - name: Run DORA calculator tests (Lab 14)
+        run: |
+          cd Lab14
+          python -m pytest -q
+          python dora_metrics.py
 
       - name: Run Pylint static analysis (Lab 11)
         run: |
@@ -41,3 +69,29 @@ jobs:
         run: |
           cd lab11
           pip-audit
+
+  docker-build:
+    # Delivery stage: build the release images and smoke-test them.
+    needs: test-and-lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Build app image (Lab 8)
+        run: docker build -t bike-sharing:${{ github.sha }} .
+
+      - name: Smoke test app container
+        run: |
+          docker run -d --name app -p 3000:3000 bike-sharing:${{ github.sha }}
+          for i in $(seq 1 20); do curl -fsS http://localhost:3000/healthz && break; sleep 1; done
+          curl -fsS http://localhost:3000/healthz
+          docker rm -f app
+
+      - name: Build and smoke test monitoring image (Lab 13)
+        run: |
+          docker build -f lab13/Lab13/Dockerfile -t bike-sharing-lab13:${{ github.sha }} .
+          docker run -d --name mon -p 3001:3000 bike-sharing-lab13:${{ github.sha }}
+          for i in $(seq 1 20); do curl -fsS http://localhost:3001/healthz && break; sleep 1; done
+          curl -fsS http://localhost:3001/metrics | grep http_requests_total
+          docker rm -f mon

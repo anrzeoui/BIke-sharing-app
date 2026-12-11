@@ -1,12 +1,17 @@
 // Grants (or with --revoke removes) the operator role.
-// Usage, with Firebase Admin credentials: node set-admin.js <uid> [--revoke]
+// Usage: node set-admin.js <uid> [--revoke] [--emulator]
+// Without --emulator it needs Firebase Admin credentials for the real project.
 // The user must sign out and in again (or wait for token refresh) to see it.
 const admin = require('firebase-admin');
-admin.initializeApp();
+const {useEmulatorIfAsked} = require('./emulator-env');
+
+const emulator = useEmulatorIfAsked();
+admin.initializeApp(emulator ? {projectId: process.env.GCLOUD_PROJECT} : undefined);
 
 async function main() {
-  const [uid, flag] = process.argv.slice(2);
-  if (!uid) throw new Error('Usage: node set-admin.js <uid> [--revoke]');
+  const args = process.argv.slice(2).filter((a) => a !== '--emulator');
+  const [uid, flag] = args;
+  if (!uid) throw new Error('Usage: node set-admin.js <uid> [--revoke] [--emulator]');
   const user = await admin.auth().getUser(uid);
   const claims = {...(user.customClaims || {})};
   if (flag === '--revoke') delete claims.admin;

@@ -3,6 +3,7 @@ const {setGlobalOptions} = require('firebase-functions/v2');
 const {defineSecret} = require('firebase-functions/params');
 const logger = require('firebase-functions/logger');
 const admin = require('firebase-admin');
+const {FieldValue, GeoPoint} = require('firebase-admin/firestore');
 const Stripe = require('stripe');
 const {billableMinutes, costForMinutes} = require('./pricing');
 const {isId, isNumberIn, cleanName, hasFreeDock, canReuseIntent} = require('./validation');
@@ -14,7 +15,6 @@ admin.initializeApp();
 const db = admin.firestore();
 const stripeKey = defineSecret('STRIPE_SECRET_KEY');
 const webhookKey = defineSecret('STRIPE_WEBHOOK_SECRET');
-const {FieldValue} = admin.firestore;
 
 function uidOf(request) {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Нэвтэрнэ үү.');
@@ -246,7 +246,7 @@ exports.saveStation = onCall(async (request) => {
   return db.runTransaction(async (tx) => {
     const station = await tx.get(ref);
     const fields = {name, capacity, enabled: d.enabled,
-      location: new admin.firestore.GeoPoint(latitude, longitude)};
+      location: new GeoPoint(latitude, longitude)};
     if (station.exists) {
       const docked = await dockedCount(tx, stationId);
       if (capacity < docked) {

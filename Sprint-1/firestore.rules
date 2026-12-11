@@ -2,21 +2,25 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
+    function validName(name) {
+      return name is string && name.size() >= 2 && name.size() <= 60;
+    }
     match /users/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;
       allow create: if signedIn() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['fullName', 'email', 'createdAt'])
-        && request.resource.data.email == request.auth.token.email;
+        && request.resource.data.email == request.auth.token.email
+        && validName(request.resource.data.fullName)
+        && request.resource.data.createdAt == request.time;
       // Sprint 3 profile edit: only name and phone, both validated.
       // activeRentalId/unpaidRentalId stay server-owned (Cloud Functions).
       allow update: if signedIn() && request.auth.uid == uid
         && request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(['fullName', 'phone'])
-        && request.resource.data.fullName is string
-        && request.resource.data.fullName.size() >= 2
-        && request.resource.data.fullName.size() <= 60
+        && validName(request.resource.data.fullName)
         && (!('phone' in request.resource.data)
             || request.resource.data.phone.matches('^([0-9]{8})?$'));
+      // Account deletion goes through the deleteAccount function.
       allow delete: if false;
     }
     match /stations/{stationId} {
@@ -30,6 +34,10 @@ service cloud.firestore {
     match /rentals/{rentalId} {
       allow read: if signedIn() && resource.data.userId == request.auth.uid;
       allow write: if false;
+    }
+    // Anything not listed above is closed.
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

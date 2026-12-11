@@ -1,0 +1,10 @@
+{
+  "FIREBASE_API_KEY": "AIza...",
+  "FIREBASE_APP_ID": "1:000000000000:android:0000000000000000",
+  "FIREBASE_SENDER_ID": "000000000000",
+  "FIREBASE_PROJECT_ID": "your-project-id",
+  "FIREBASE_STORAGE_BUCKET": "your-project-id.appspot.com",
+  "IOS_BUNDLE_ID": "mn.bikesharing.app",
+  "STRIPE_PUBLISHABLE_KEY": "pk_live_...",
+  "MAP_TILE_URL": "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+}

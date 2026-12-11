@@ -1,3 +1,4 @@
+import 'package:bike_sharing_flutter/data/repositories.dart';
 import 'package:bike_sharing_flutter/models/bike.dart';
 import 'package:bike_sharing_flutter/models/user_profile.dart';
 import 'package:bike_sharing_flutter/screens/admin_screen.dart';
@@ -158,5 +159,71 @@ void main() {
     expect(draft?.latitude, 47.88);
     expect(draft?.capacity, 10);
     expect(draft?.enabled, isTrue);
+  });
+
+  testWidgets('account deletion needs confirmation', (tester) async {
+    final t = withProfile();
+    when(() => t.auth.deleteAccount()).thenAnswer((_) async {});
+    await pumpScreen(tester, t, const ProfileScreen());
+    await tester.pump();
+
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('profile.delete')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.byKey(const Key('profile.delete')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Болих'));
+    await tester.pumpAndSettle();
+    verifyNever(() => t.auth.deleteAccount());
+
+    await tester.tap(find.byKey(const Key('profile.delete')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('confirm.ok')));
+    // The spinner runs until the auth listener leaves this page.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    verify(() => t.auth.deleteAccount()).called(1);
+  });
+
+  testWidgets('a refused deletion explains why', (tester) async {
+    final t = withProfile();
+    when(() => t.auth.deleteAccount()).thenThrow(
+      const AppException('Идэвхтэй эсвэл төлөөгүй аялал байна.'),
+    );
+    await pumpScreen(tester, t, const ProfileScreen());
+    await tester.pump();
+
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('profile.delete')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.byKey(const Key('profile.delete')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('confirm.ok')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Идэвхтэй эсвэл төлөөгүй аялал байна.'), findsOneWidget);
+  });
+
+  testWidgets('sign out asks first', (tester) async {
+    final t = withProfile();
+    when(() => t.auth.signOut()).thenAnswer((_) async {});
+    await pumpScreen(tester, t, const ProfileScreen());
+    await tester.pump();
+
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('profile.signOut')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.byKey(const Key('profile.signOut')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('confirm.ok')));
+    await tester.pumpAndSettle();
+
+    verify(() => t.auth.signOut()).called(1);
   });
 }

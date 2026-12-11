@@ -6,6 +6,11 @@ import '../services/rental_service.dart';
 import '../ui.dart';
 import 'common.dart';
 
+/// `$0.50 / мин, доод тал нь $0.50` for the tariff the backend charges.
+String tariffLabel([PricingPolicy policy = PricingPolicy.standard]) =>
+    '${formatCents(policy.ratePerMinuteCents)} / мин, '
+    'доод тал нь ${formatCents(policy.minimumCents)}';
+
 /// Station id -> name, for showing where a ride started and ended.
 Stream<Map<String, String>> _stationNames(AppServices s) => s.fleet
     .watchStations(includeDisabled: true)
@@ -21,6 +26,16 @@ class ActiveRideScreen extends StatefulWidget {
 
 class _ActiveRideScreenState extends State<ActiveRideScreen> {
   bool _busy = false;
+  Stream<List<Rental>>? _rentals;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final services = AppScope.of(context);
+    _rentals ??= services.rentalRepository.watchRentals(
+      services.auth.currentUid!,
+    );
+  }
 
   Future<void> _finish() async {
     final services = AppScope.of(context);
@@ -41,8 +56,9 @@ class _ActiveRideScreenState extends State<ActiveRideScreen> {
           for (final st in stations)
             SimpleDialogOption(
               onPressed: () => Navigator.pop(dialog, st.id),
-              child:
-                  Text('${st.name}  (${st.capacity - st.availableCount} сул)'),
+              child: Text(
+                '${st.name}  (${st.capacity - st.availableCount} сул байр)',
+              ),
             ),
         ],
       ),
@@ -66,11 +82,10 @@ class _ActiveRideScreenState extends State<ActiveRideScreen> {
   @override
   Widget build(BuildContext context) {
     final services = AppScope.of(context);
-    final uid = services.auth.currentUid!;
     return Scaffold(
       appBar: AppBar(title: const Text('Идэвхтэй аялал')),
       body: StreamView<List<Rental>>(
-        stream: services.rentalRepository.watchRentals(uid),
+        stream: _rentals!,
         builder: (context, rentals) {
           final ride = RentalService.active(rentals);
           if (ride == null) {
@@ -114,10 +129,10 @@ class _ActiveRideScreenState extends State<ActiveRideScreen> {
                     title: const Text('Эхэлсэн'),
                     trailing: Text(formatDateTime(ride.startedAt)),
                   ),
-                  const ListTile(
-                    leading: Icon(Icons.payments_outlined),
-                    title: Text('Тариф'),
-                    trailing: Text('\$0.50 / мин, доод тал нь \$0.50'),
+                  ListTile(
+                    leading: const Icon(Icons.payments_outlined),
+                    title: const Text('Тариф'),
+                    trailing: Text(tariffLabel()),
                   ),
                   const SizedBox(height: 24),
                   FilledButton.icon(
@@ -148,6 +163,18 @@ class ReceiptScreen extends StatefulWidget {
 
 class _ReceiptScreenState extends State<ReceiptScreen> {
   bool _paying = false;
+  Stream<Map<String, String>>? _names;
+  Stream<List<Rental>>? _rentals;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final services = AppScope.of(context);
+    _names ??= _stationNames(services);
+    _rentals ??= services.rentalRepository.watchRentals(
+      services.auth.currentUid!,
+    );
+  }
 
   Future<void> _pay() async {
     setState(() => _paying = true);
@@ -162,13 +189,12 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
   @override
   Widget build(BuildContext context) {
     final services = AppScope.of(context);
-    final uid = services.auth.currentUid!;
     return Scaffold(
       appBar: AppBar(title: const Text('Аяллын баримт')),
       body: StreamView<Map<String, String>>(
-        stream: _stationNames(services),
+        stream: _names!,
         builder: (context, names) => StreamView<List<Rental>>(
-          stream: services.rentalRepository.watchRentals(uid),
+          stream: _rentals!,
           builder: (context, rentals) {
             final r = rentals.where((x) => x.id == widget.rentalId).firstOrNull;
             if (r == null) {
@@ -232,17 +258,32 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
 }
 
 /// Sprint 3: trip history with totals.
-class HistoryScreen extends StatelessWidget {
+class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key});
+
+  @override
+  State<HistoryScreen> createState() => _HistoryScreenState();
+}
+
+class _HistoryScreenState extends State<HistoryScreen> {
+  Stream<List<Rental>>? _rentals;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final services = AppScope.of(context);
+    _rentals ??= services.rentalRepository.watchRentals(
+      services.auth.currentUid!,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final services = AppScope.of(context);
-    final uid = services.auth.currentUid!;
     return Scaffold(
       appBar: AppBar(title: const Text('Аяллын түүх')),
       body: StreamView<List<Rental>>(
-        stream: services.rentalRepository.watchRentals(uid),
+        stream: _rentals!,
         builder: (context, rentals) {
           final list = RentalService.history(rentals);
           final summary = RentalService.summarize(rentals);
@@ -316,16 +357,33 @@ class SummaryCard extends StatelessWidget {
 }
 
 /// Floating card on the map: the ride in progress or a pending payment.
-class ActiveRentalBanner extends StatelessWidget {
+class ActiveRentalBanner extends StatefulWidget {
   const ActiveRentalBanner({super.key});
+
+  @override
+  State<ActiveRentalBanner> createState() => _ActiveRentalBannerState();
+}
+
+class _ActiveRentalBannerState extends State<ActiveRentalBanner> {
+  Stream<List<Rental>>? _rentals;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final services = AppScope.of(context);
+    final uid = services.auth.currentUid;
+    if (uid != null) {
+      _rentals ??= services.rentalRepository.watchRentals(uid);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final services = AppScope.of(context);
-    final uid = services.auth.currentUid;
-    if (uid == null) return const SizedBox.shrink();
+    final rentals = _rentals;
+    if (rentals == null) return const SizedBox.shrink();
     return StreamBuilder<List<Rental>>(
-      stream: services.rentalRepository.watchRentals(uid),
+      stream: rentals,
       builder: (context, snapshot) {
         final rentals = snapshot.data ?? const [];
         final active = RentalService.active(rentals);

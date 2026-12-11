@@ -48,3 +48,15 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Per-environment app config (copy config/app.example.json)
+/config/*.json
+!/config/app.example.json
+!/config/emulator.json
+
+# Firebase native config and release signing
+/android/app/google-services.json
+/ios/Runner/GoogleService-Info.plist
+/android/key.properties
+*.jks
+*.keystore

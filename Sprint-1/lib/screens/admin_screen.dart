@@ -34,15 +34,29 @@ Color _statusColor(BikeStatus s) => switch (s) {
       BikeStatus.maintenance => Colors.orange,
     };
 
-class _BikesTab extends StatelessWidget {
+class _BikesTab extends StatefulWidget {
   const _BikesTab();
+
+  @override
+  State<_BikesTab> createState() => _BikesTabState();
+}
+
+class _BikesTabState extends State<_BikesTab> {
+  Stream<List<Bike>>? _bikes;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _bikes ??= AppScope.of(context).fleet.watchAllBikes();
+  }
 
   Future<void> _addBike(BuildContext context) async {
     final fleet = AppScope.of(context).fleet;
-    final stations = (await fleet.watchStations().first)
-        .where((s) => s.hasFreeDock)
-        .toList();
-    if (!context.mounted) return;
+    var stations = const <Station>[];
+    final loaded = await runGuarded(context, () async {
+      stations = await fleet.stationsWithFreeDock();
+    });
+    if (!loaded || !context.mounted) return;
     if (stations.isEmpty) {
       showMessage(context, 'Сул зогсоол алга.');
       return;
@@ -70,7 +84,8 @@ class _BikesTab extends StatelessWidget {
         label: const Text('Дугуй'),
       ),
       body: StreamView<List<Bike>>(
-        stream: fleet.watchAllBikes(),
+        stream: _bikes!,
+        onRetry: () => setState(() => _bikes = fleet.watchAllBikes()),
         builder: (context, bikes) => ListView(
           padding: const EdgeInsets.only(bottom: 88),
           children: [
@@ -109,8 +124,23 @@ class _BikesTab extends StatelessWidget {
   }
 }
 
-class _StationsTab extends StatelessWidget {
+class _StationsTab extends StatefulWidget {
   const _StationsTab();
+
+  @override
+  State<_StationsTab> createState() => _StationsTabState();
+}
+
+class _StationsTabState extends State<_StationsTab> {
+  Stream<List<Station>>? _stations;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _stations ??= AppScope.of(context).fleet.watchStations(
+          includeDisabled: true,
+        );
+  }
 
   Future<void> _edit(BuildContext context, Station? station) async {
     final fleet = AppScope.of(context).fleet;
@@ -144,7 +174,10 @@ class _StationsTab extends StatelessWidget {
         label: const Text('Зогсоол'),
       ),
       body: StreamView<List<Station>>(
-        stream: fleet.watchStations(includeDisabled: true),
+        stream: _stations!,
+        onRetry: () => setState(
+          () => _stations = fleet.watchStations(includeDisabled: true),
+        ),
         builder: (context, stations) => ListView(
           padding: const EdgeInsets.only(bottom: 88),
           children: [

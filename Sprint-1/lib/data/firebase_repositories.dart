@@ -87,13 +87,27 @@ Future<T> _guard<T>(Future<T> Function() action) async {
   } on AppException {
     rethrow;
   } catch (e, s) {
-    final friendly = friendlyError(e);
-    if (friendly.message == unexpectedErrorMessage) {
+    // Business refusals (bike taken, station full) are expected; everything
+    // else, even when it has a friendly message, is logged for diagnosis.
+    if (!_isBusinessError(e)) {
       ErrorReporter.report(e, s, reason: 'Repository call failed');
     }
-    throw friendly;
+    throw friendlyError(e);
   }
 }
+
+bool _isBusinessError(Object error) => switch (error) {
+      FirebaseFunctionsException(:final code) => const {
+          'invalid-argument',
+          'failed-precondition',
+          'not-found',
+          'already-exists',
+        }.contains(code),
+      FirebaseAuthException(:final code) => code != 'unknown' &&
+          code != 'internal-error' &&
+          code != 'network-request-failed',
+      _ => false,
+    };
 
 /// Listener errors (offline, permission) reach the UI as [AppException].
 extension _FriendlyStream<T> on Stream<T> {

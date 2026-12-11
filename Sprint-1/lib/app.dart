@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter_localizations/flutter_localizations.dart';
-
 import 'screens/auth_screen.dart';
 import 'screens/common.dart';
 import 'screens/home_screen.dart';
@@ -58,7 +56,7 @@ class _BikeAppState extends State<BikeApp> {
           darkTheme: _theme(Brightness.dark),
           locale: const Locale('mn'),
           supportedLocales: const [Locale('mn'), Locale('en')],
-          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          localizationsDelegates: appLocalizationsDelegates,
           home: StreamBuilder<String?>(
             stream: _uid,
             builder: (context, snapshot) {

@@ -367,7 +367,7 @@ class _HomeScreenState extends State<HomeScreen> {
       );
 }
 
-/// Map pin with the number of free bikes; grey when the station is empty.
+/// Map pin with a badge showing the number of free bikes; grey when empty.
 class _StationPin extends StatelessWidget {
   const _StationPin({required this.count});
 
@@ -375,21 +375,32 @@ class _StationPin extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Stack(
-        alignment: Alignment.topCenter,
+        clipBehavior: Clip.none,
         children: [
           Icon(
             Icons.location_on,
             color: count > 0 ? Colors.red : Colors.grey,
             size: 46,
           ),
-          Padding(
-            padding: const EdgeInsets.only(top: 9),
-            child: Text(
-              count > 99 ? '99+' : '$count',
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 11,
-                fontWeight: FontWeight.bold,
+          Positioned(
+            top: -4,
+            right: -6,
+            child: Container(
+              constraints: const BoxConstraints(minWidth: 22),
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+              decoration: BoxDecoration(
+                color: count > 0 ? brandGreen : Colors.grey.shade700,
+                borderRadius: BorderRadius.circular(11),
+                border: Border.all(color: Colors.white, width: 1.5),
+              ),
+              child: Text(
+                count > 99 ? '99+' : '$count',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
           ),

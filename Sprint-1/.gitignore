@@ -60,3 +60,6 @@ app.*.map.json
 /android/key.properties
 *.jks
 *.keystore
+
+# Local Firebase emulator data (npm run emulators)
+/emulator-data/

@@ -12,11 +12,66 @@
 
 ```powershell
 flutter run --dart-define-from-file=config/prod.json
-./run-android.ps1 -Config config/emulator.json     # Firebase emulator
-firebase emulators:start                           # тусдаа терминалд
+./run-android.ps1 -Config config/emulator.json     # Firebase emulator (доорх A хэсгийг үз)
 ```
 
 > `config/*.json`, `google-services.json`, `key.properties`, `*.jks` нь git-д орохгүй (`.gitignore`).
+
+## Firebase-тэй холбох (`bike-sharing-app-bbe9e`)
+
+Хоёр горим бий. Хөгжүүлэлт, демод **A** (үнэгүй, интернэтгүй ажиллана), бодит хэрэглэгчдэд **B**.
+
+### A. Local Firebase Emulator + Android emulator (санал болгох)
+
+Жинхэнэ project-д хүрэхгүй, `demo-bike-sharing` гэсэн офлайн project дээр ажиллана. Cloud Functions-д Blaze plan шаардлагагүй.
+
+```bash
+npm install -g firebase-tools        # нэг удаа (Java 21+ хэрэгтэй)
+cd Sprint-1/functions && npm ci
+
+# Терминал 1 — Auth :9099, Firestore :8080, Functions :5001, UI http://127.0.0.1:4000
+npm run emulators
+
+# Терминал 2 — жишээ зогсоол, дугуй (BK001–BK004)
+cd Sprint-1/functions && npm run seed:emulator
+
+# Терминал 3 — Android emulator асааж, апп ажиллуулах
+flutter emulators --launch Pixel_10
+cd Sprint-1 && flutter run --dart-define-from-file=config/emulator.json
+```
+
+- Апп дотор бүртгүүлээд, QR-ын оронд **"Кодоор оруулах"** → `BK001`.
+- Админ эрх: Emulator UI (http://127.0.0.1:4000 → Authentication)-аас uid-ээ хуулж `node set-admin.js <uid> --emulator`, дараа нь апп-аас гараад дахин нэвтэрнэ.
+- Өгөгдөл `Sprint-1/emulator-data/`-д хадгалагдаж (git-д орохгүй), дараагийн удаа сэргэнэ.
+- Бодит утсаар туршихдаа `config/emulator.json`-ийн `FIREBASE_EMULATOR_HOST`-ийг компьютерийн LAN IP болгож, `firebase.json`-ийн emulator `host`-уудыг `0.0.0.0` болгоно.
+
+### B. Жинхэнэ project (`bike-sharing-app-bbe9e`)
+
+1. Firebase Console → **Authentication → Sign-in method → Email/Password** идэвхжүүлнэ.
+2. **Firestore Database → Create database** (production mode, ойр байрлал жишээ нь `asia-east1`).
+3. **Project settings → Add app → Android**, package name: `mn.bikesharing.app`. Татсан `google-services.json`-оо `Sprint-1/android/app/`-д хийнэ (git-д орохгүй; Gradle plugin автоматаар идэвхжинэ). iOS бол `GoogleService-Info.plist` → `ios/Runner/`.
+   - Эсвэл: `dart pub global activate flutterfire_cli` → `flutterfire configure --project=bike-sharing-app-bbe9e`-ийн гаргасан утгуудыг `config/prod.json`-д хуулна.
+4. **Cloud Functions нь Blaze (pay-as-you-go) plan шаарддаг** — түрээс, төлбөр, админ үйлдэл бүгд функцээр явдаг. Бага хэрэглээнд үнэгүй хязгаар дотор багтана; Billing дээр budget alert тавина уу.
+5. Deploy:
+
+```bash
+firebase login
+cd Sprint-1
+firebase deploy --only firestore:rules            # Spark plan дээр ч болно
+firebase functions:secrets:set STRIPE_SECRET_KEY   # төлбөр ашиглах бол
+firebase functions:secrets:set STRIPE_WEBHOOK_SECRET
+firebase deploy --only functions                   # Blaze plan
+```
+
+6. Жишээ өгөгдөл: Console → Project settings → Service accounts → **Generate new private key** (файлаа git-д бүү оруул), дараа нь
+
+```bash
+cd Sprint-1/functions
+GOOGLE_APPLICATION_CREDENTIALS=/path/key.json node seed.js
+GOOGLE_APPLICATION_CREDENTIALS=/path/key.json node set-admin.js <uid>
+```
+
+7. Ажиллуулах: `flutter run` (google-services.json-тэй) эсвэл `flutter run --dart-define-from-file=config/prod.json`.
 
 ## Sprint 2–3: нэмэгдсэн боломжууд
 

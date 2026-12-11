@@ -1,6 +1,11 @@
-// Run once with Firebase Admin credentials: node seed.js
+// Sample stations and bikes.
+//   node seed.js --emulator   # local Emulator Suite
+//   node seed.js              # real project (needs Admin credentials)
 const admin = require('firebase-admin');
-admin.initializeApp();
+const {useEmulatorIfAsked} = require('./emulator-env');
+
+const emulator = useEmulatorIfAsked();
+admin.initializeApp(emulator ? {projectId: process.env.GCLOUD_PROJECT} : undefined);
 const db = admin.firestore();
 
 async function main() {
@@ -22,5 +27,6 @@ async function main() {
     }
   }
   await batch.commit();
+  console.log(`Seeded ${stations.length} stations${emulator ? ' (emulator)' : ''}.`);
 }
 main().catch((error) => { console.error(error); process.exitCode = 1; });

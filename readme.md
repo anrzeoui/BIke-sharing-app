@@ -62,7 +62,7 @@
 
 ## 4. Чанарын баталгаа
 
-- **Автомат тест:** Flutter-ийн 60 тест (unit, widget, mocktail mock), Node-ийн 6 тест, Python тестүүд (pytest).
+- **Автомат тест:** Flutter-ийн 76 тест (unit, widget, mocktail mock), Node-ийн 11 тест, Python тестүүд (pytest).
 - **Статик шинжилгээ:** `flutter analyze --fatal-infos` (strict дүрэмтэй), `dart format`, pylint, pip-audit.
 - **CI/CD:** `main`/`develop` руу push болон PR бүр дээр тест, lint ажиллаж, Docker image бүтээгээд `/healthz`, `/metrics`-ийг smoke test хийнэ.
 - **AI-тай ажиллах:** AI-ийн бичсэн кодыг review хийж, оролтын validation-ийг хил хязгаарын тестээр баталгаажуулсан (Lab 12).
@@ -88,6 +88,7 @@
 | Sprint 2–3 | Идэвхтэй аялал, баримт ба түүх, профайл, админ хэсэг, үнийн алгоритм |
 | DevOps | Git урсгал, CI, Docker, Kubernetes, мониторинг (Lab 6–13) |
 | Дүгнэлт | DORA, ретроспектив, burndown, хамгаалалт (Lab 14–16) |
+| Production (v1.0.0) | Release signing, тохиргоо, бүртгэл устгах, алдааны мессеж, QR/GPS edge case — [Sprint-1/README.md](Sprint-1/README.md#production-бэлэн-байдал-v100) |
 
 ## 7. Лабораторийн ажлууд
 

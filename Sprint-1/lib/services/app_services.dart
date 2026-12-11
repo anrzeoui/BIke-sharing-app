@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../config.dart';
 import '../data/repositories.dart';
 import 'rental_service.dart';
 
@@ -12,9 +13,12 @@ class AppServices {
     required this.fleet,
     required this.rentalRepository,
     required this.payments,
+    this.config = const AppConfig(),
     DateTime Function()? clock,
   })  : rentals = RentalService(rentalRepository, payments),
         clock = clock ?? DateTime.now;
+
+  final AppConfig config;
 
   final AuthRepository auth;
   final ProfileRepository profiles;

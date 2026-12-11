@@ -17,6 +17,7 @@ class _AuthScreenState extends State<AuthScreen> {
   final _password = TextEditingController();
   bool _register = false;
   bool _busy = false;
+  bool _showPassword = false;
 
   @override
   void dispose() {
@@ -64,62 +65,90 @@ class _AuthScreenState extends State<AuthScreen> {
             constraints: const BoxConstraints(maxWidth: 420),
             child: Form(
               key: _form,
-              child: ListView(
-                padding: const EdgeInsets.all(24),
-                children: [
-                  const Icon(Icons.pedal_bike, size: 72, color: brandTeal),
-                  const SizedBox(height: 16),
-                  if (_register)
+              child: AutofillGroup(
+                child: ListView(
+                  padding: const EdgeInsets.all(24),
+                  children: [
+                    const Icon(Icons.pedal_bike, size: 72, color: brandTeal),
+                    const SizedBox(height: 16),
+                    if (_register)
+                      TextFormField(
+                        key: const Key('auth.name'),
+                        controller: _name,
+                        textInputAction: TextInputAction.next,
+                        textCapitalization: TextCapitalization.words,
+                        autofillHints: const [AutofillHints.name],
+                        decoration: const InputDecoration(labelText: 'Нэр'),
+                        validator: validateFullName,
+                      ),
                     TextFormField(
-                      key: const Key('auth.name'),
-                      controller: _name,
+                      key: const Key('auth.email'),
+                      controller: _email,
+                      keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.next,
-                      decoration: const InputDecoration(labelText: 'Нэр'),
-                      validator: validateFullName,
+                      autocorrect: false,
+                      autofillHints: const [AutofillHints.email],
+                      decoration: const InputDecoration(labelText: 'Имэйл'),
+                      validator: validateEmail,
                     ),
-                  TextFormField(
-                    key: const Key('auth.email'),
-                    controller: _email,
-                    keyboardType: TextInputType.emailAddress,
-                    textInputAction: TextInputAction.next,
-                    decoration: const InputDecoration(labelText: 'Имэйл'),
-                    validator: validateEmail,
-                  ),
-                  TextFormField(
-                    key: const Key('auth.password'),
-                    controller: _password,
-                    obscureText: true,
-                    decoration: InputDecoration(
-                      labelText: 'Нууц үг',
-                      helperText: _register
-                          ? '8+ тэмдэгт, том ба жижиг үсэг, тоо'
-                          : null,
+                    TextFormField(
+                      key: const Key('auth.password'),
+                      controller: _password,
+                      obscureText: !_showPassword,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      autofillHints: [
+                        _register
+                            ? AutofillHints.newPassword
+                            : AutofillHints.password,
+                      ],
+                      decoration: InputDecoration(
+                        labelText: 'Нууц үг',
+                        suffixIcon: IconButton(
+                          tooltip: _showPassword ? 'Нуух' : 'Харуулах',
+                          icon: Icon(
+                            _showPassword
+                                ? Icons.visibility_off
+                                : Icons.visibility,
+                          ),
+                          onPressed: () =>
+                              setState(() => _showPassword = !_showPassword),
+                        ),
+                        helperText: _register
+                            ? '8+ тэмдэгт, том ба жижиг үсэг, тоо'
+                            : null,
+                      ),
+                      validator: _register
+                          ? validateNewPassword
+                          : validateExistingPassword,
+                      onFieldSubmitted: (_) => _submit(),
                     ),
-                    validator: _register
-                        ? validateNewPassword
-                        : validateExistingPassword,
-                    onFieldSubmitted: (_) => _submit(),
-                  ),
-                  const SizedBox(height: 24),
-                  FilledButton(
-                    key: const Key('auth.submit'),
-                    onPressed: _busy ? null : _submit,
-                    child: Text(_register ? 'Бүртгүүлэх' : 'Нэвтрэх'),
-                  ),
-                  TextButton(
-                    onPressed: _busy
-                        ? null
-                        : () => setState(() => _register = !_register),
-                    child: Text(
-                      _register ? 'Нэвтрэх хэсэг рүү' : 'Шинэ бүртгэл үүсгэх',
+                    const SizedBox(height: 24),
+                    FilledButton(
+                      key: const Key('auth.submit'),
+                      onPressed: _busy ? null : _submit,
+                      child: _busy
+                          ? const SizedBox.square(
+                              dimension: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Text(_register ? 'Бүртгүүлэх' : 'Нэвтрэх'),
                     ),
-                  ),
-                  if (!_register)
                     TextButton(
-                      onPressed: _busy ? null : _resetPassword,
-                      child: const Text('Нууц үгээ мартсан'),
+                      onPressed: _busy
+                          ? null
+                          : () => setState(() => _register = !_register),
+                      child: Text(
+                        _register ? 'Нэвтрэх хэсэг рүү' : 'Шинэ бүртгэл үүсгэх',
+                      ),
                     ),
-                ],
+                    if (!_register)
+                      TextButton(
+                        onPressed: _busy ? null : _resetPassword,
+                        child: const Text('Нууц үгээ мартсан'),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),

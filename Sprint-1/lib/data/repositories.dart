@@ -17,6 +17,11 @@ class AppException implements Exception {
   String toString() => message;
 }
 
+/// The user closed the payment sheet; nothing was charged.
+class PaymentCancelled extends AppException {
+  const PaymentCancelled() : super('Төлбөрийг цуцаллаа.');
+}
+
 abstract interface class AuthRepository {
   /// Emits the signed-in user's uid, or `null` when signed out.
   Stream<String?> uidChanges();
@@ -32,6 +37,10 @@ abstract interface class AuthRepository {
 
   /// True when the ID token carries the `admin` custom claim.
   Future<bool> isAdmin();
+
+  /// Deletes the profile and the sign-in account, then signs out.
+  /// Refused by the server while a ride is active or unpaid.
+  Future<void> deleteAccount();
 }
 
 abstract interface class ProfileRepository {

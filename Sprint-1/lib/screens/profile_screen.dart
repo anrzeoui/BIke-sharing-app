@@ -9,17 +9,70 @@ import 'common.dart';
 import 'ride_screens.dart';
 
 /// Sprint 3: profile, payment summary and links to history/admin.
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  Stream<UserProfile?>? _profile;
+  Stream<List<Rental>>? _rentals;
+  Future<bool>? _isAdmin;
+  bool _deleting = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final services = AppScope.of(context);
+    final uid = services.auth.currentUid!;
+    _profile ??= services.profiles.watchProfile(uid);
+    _rentals ??= services.rentalRepository.watchRentals(uid);
+    _isAdmin ??= services.auth.isAdmin();
+  }
+
+  Future<void> _signOut() async {
+    final auth = AppScope.of(context).auth;
+    final ok = await confirm(
+      context,
+      title: 'Гарах',
+      message: 'Бүртгэлээсээ гарах уу?',
+      confirmLabel: 'Гарах',
+    );
+    if (!ok || !mounted) return;
+    Navigator.popUntil(context, (r) => r.isFirst);
+    await auth.signOut();
+  }
+
+  Future<void> _deleteAccount() async {
+    final auth = AppScope.of(context).auth;
+    final ok = await confirm(
+      context,
+      title: 'Бүртгэл устгах',
+      message: 'Таны профайл болон нэвтрэх эрх бүр мөсөн устна. Аяллын '
+          'төлбөрийн баримт нягтлан бодох бүртгэлд хадгалагдана. '
+          'Үргэлжлүүлэх үү?',
+      confirmLabel: 'Устгах',
+      destructive: true,
+    );
+    if (!ok || !mounted) return;
+    setState(() => _deleting = true);
+    final deleted = await runGuarded(
+      context,
+      auth.deleteAccount,
+      success: 'Бүртгэл устгагдлаа.',
+    );
+    if (mounted && !deleted) setState(() => _deleting = false);
+  }
 
   @override
   Widget build(BuildContext context) {
     final services = AppScope.of(context);
-    final uid = services.auth.currentUid!;
     return Scaffold(
       appBar: AppBar(title: const Text('Профайл')),
       body: StreamView<UserProfile?>(
-        stream: services.profiles.watchProfile(uid),
+        stream: _profile!,
         builder: (context, profile) {
           if (profile == null) {
             return const Center(child: Text('Профайл үүсээгүй байна.'));
@@ -46,7 +99,7 @@ class ProfileScreen extends StatelessWidget {
               Text(profile.email, textAlign: TextAlign.center),
               const SizedBox(height: 8),
               StreamBuilder<List<Rental>>(
-                stream: services.rentalRepository.watchRentals(uid),
+                stream: _rentals,
                 builder: (context, s) => SummaryCard(
                   summary: s.hasData
                       ? RentalService.summarize(s.data!)
@@ -64,7 +117,7 @@ class ProfileScreen extends StatelessWidget {
                 ),
               ),
               FutureBuilder<bool>(
-                future: services.auth.isAdmin(),
+                future: _isAdmin,
                 builder: (context, admin) => admin.data == true
                     ? ListTile(
                         key: const Key('profile.admin'),
@@ -88,12 +141,30 @@ class ProfileScreen extends StatelessWidget {
                 ),
               ),
               ListTile(
+                key: const Key('profile.signOut'),
                 leading: const Icon(Icons.logout),
                 title: const Text('Гарах'),
-                onTap: () async {
-                  Navigator.popUntil(context, (r) => r.isFirst);
-                  await services.auth.signOut();
-                },
+                onTap: _signOut,
+              ),
+              const Divider(height: 32),
+              ListTile(
+                key: const Key('profile.delete'),
+                enabled: !_deleting,
+                leading: Icon(
+                  Icons.delete_forever,
+                  color: Theme.of(context).colorScheme.error,
+                ),
+                title: Text(
+                  'Бүртгэл устгах',
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+                trailing: _deleting
+                    ? const SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : null,
+                onTap: _deleteAccount,
               ),
             ],
           );

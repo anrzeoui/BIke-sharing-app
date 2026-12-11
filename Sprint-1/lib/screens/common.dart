@@ -1,15 +1,20 @@
 import 'dart:async';
 
 import '../data/repositories.dart';
+import '../services/error_reporter.dart';
 import '../ui.dart';
 
 const brandGreen = Color(0xff237b0a);
 const brandTeal = Color(0xff087c68);
 
-void showMessage(BuildContext context, String message) {
+void showMessage(
+  BuildContext context,
+  String message, {
+  SnackBarAction? action,
+}) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message)));
+    ..showSnackBar(SnackBar(content: Text(message), action: action));
 }
 
 /// Runs [action] and reports a failure in a SnackBar. Returns true on success.
@@ -24,34 +29,97 @@ Future<bool> runGuarded(
     return true;
   } on AppException catch (e) {
     if (context.mounted) showMessage(context, e.message);
-  } catch (e) {
-    if (context.mounted) showMessage(context, 'Алдаа гарлаа: $e');
+  } catch (e, s) {
+    ErrorReporter.report(e, s, reason: 'Unhandled action error');
+    if (context.mounted) {
+      showMessage(context, 'Алдаа гарлаа. Дахин оролдоно уу.');
+    }
   }
   return false;
 }
 
+/// Yes/no dialog; resolves to true only when the user confirms.
+Future<bool> confirm(
+  BuildContext context, {
+  required String title,
+  required String message,
+  required String confirmLabel,
+  bool destructive = false,
+}) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (dialog) => AlertDialog(
+      title: Text(title),
+      content: Text(message),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialog, false),
+          child: const Text('Болих'),
+        ),
+        FilledButton(
+          key: const Key('confirm.ok'),
+          style: destructive
+              ? FilledButton.styleFrom(
+                  backgroundColor: Theme.of(dialog).colorScheme.error,
+                )
+              : null,
+          onPressed: () => Navigator.pop(dialog, true),
+          child: Text(confirmLabel),
+        ),
+      ],
+    ),
+  );
+  return ok ?? false;
+}
+
 /// A StreamBuilder that shows a spinner while loading and the error inline.
+///
+/// Pass a stream that is created once (in `initState` or a `late final`
+/// field), not in `build`, or every rebuild re-subscribes to Firestore.
 class StreamView<T> extends StatelessWidget {
   const StreamView({
     super.key,
     required this.stream,
     required this.builder,
     this.errorPrefix = 'Өгөгдөл уншихад алдаа гарлаа',
+    this.onRetry,
   });
 
   final Stream<T> stream;
   final Widget Function(BuildContext context, T data) builder;
   final String errorPrefix;
 
+  /// Shows a retry button under the error; should recreate the stream.
+  final VoidCallback? onRetry;
+
   @override
   Widget build(BuildContext context) => StreamBuilder<T>(
         stream: stream,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
+            final error = snapshot.error;
+            final detail =
+                error is AppException ? error.message : 'Дахин оролдоно уу.';
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
-                child: Text('$errorPrefix: ${snapshot.error}'),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.cloud_off, size: 48),
+                    const SizedBox(height: 12),
+                    Text('$errorPrefix. $detail', textAlign: TextAlign.center),
+                    if (onRetry != null) ...[
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        key: const Key('stream.retry'),
+                        onPressed: onRetry,
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Дахин ачаалах'),
+                      ),
+                    ],
+                  ],
+                ),
               ),
             );
           }

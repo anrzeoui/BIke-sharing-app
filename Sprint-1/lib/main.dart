@@ -69,7 +69,9 @@ Future<void> _initFirebase(AppConfig config) async {
   if (config.useEmulator && !kReleaseMode) {
     await Firebase.initializeApp(
       options: const FirebaseOptions(
-        apiKey: 'demo-api-key',
+        // Placeholder in the shape of a real key: Auth and Firestore accept
+        // any string, but the Functions SDK rejects a malformed key.
+        apiKey: 'AIzaSyLocalEmulatorOnlyNotARealKey00000',
         appId: '1:1234567890:android:demo',
         messagingSenderId: '1234567890',
         projectId: 'demo-bike-sharing',

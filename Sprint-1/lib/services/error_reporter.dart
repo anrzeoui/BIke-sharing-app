@@ -1,5 +1,7 @@
 import 'dart:developer' as developer;
 
+import 'package:flutter/foundation.dart';
+
 /// Single place unexpected errors go. Users see a short Mongolian message; the
 /// details land here, in `flutter logs` / Logcat.
 ///
@@ -13,8 +15,12 @@ abstract final class ErrorReporter {
       stackTrace: stack,
       level: 1000, // SEVERE
     );
+    // developer.log only reaches DevTools; this line shows in Logcat too.
+    debugPrint('[bike_sharing] ${reason.isEmpty ? 'Error' : reason}: $error');
   }
 
-  static void warn(String message) =>
-      developer.log(message, name: 'bike_sharing', level: 900); // WARNING
+  static void warn(String message) {
+    developer.log(message, name: 'bike_sharing', level: 900); // WARNING
+    debugPrint('[bike_sharing] $message');
+  }
 }
